@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="max-width: 600px; margin: 50px auto; background-color: var(--bg-modal); border-radius: 12px; border: 1px solid var(--border-color); overflow: hidden;">
+    
+    <div style="padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+        <h2 id="step-title" style="color: var(--text-main); margin: 0; font-size: 18px;">Tell us about your community</h2>
+        <a href="{% url 'home' %}" style="color: var(--text-muted); text-decoration: none; background: var(--bg-input); width: 32px; height: 32px; display: flex; justify-content: center; align-items: center; border-radius: 50%; font-weight: bold;">✕</a>
+    </div>
+
+    {% if form.errors %}
+        <div style="background-color: #ff4500; color: white; padding: 15px; margin: 20px 24px 0 24px; border-radius: 8px;">
+            <strong>Wait, something went wrong:</strong> Make sure the name is unique and has no spaces!
+        </div>
+    {% endif %}
+
+    <form method="POST" id="create-community-form" style="padding: 24px;">
+        {% csrf_token %}
+        
+        <div id="step-1">
+            <p style="color: var(--text-muted); font-size: 14px; margin-top: 0; margin-bottom: 25px;">A name and description help people understand what your community is all about.</p>
+            
+            <div style="display: flex; gap: 20px;">
+                <div style="flex: 1;">
+                    <div style="margin-bottom: 20px;">
+                        <label style="color: var(--text-muted); font-size: 12px; font-weight: bold; display: block; margin-bottom: 8px;">Community name *</label>
+                        {{ form.name }}
+                        {{ form.display_name }} <style>#id_display_name { display: none; }</style>
+                    </div>
+
+                    <div>
+                        <label style="color: var(--text-muted); font-size: 12px; font-weight: bold; display: block; margin-bottom: 8px;">Description *</label>
+                        {{ form.description }}
+                    </div>
+                </div>
+
+                <div style="width: 200px; flex-shrink: 0;">
+                    <div style="background-color: var(--bg-input); border-radius: 8px; padding: 15px; display: flex; align-items: center; gap: 10px;">
+                        <div style="width: 40px; height: 40px; background-color: #ff4500; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; font-size: 18px;">r/</div>
+                        <div style="overflow: hidden;">
+                            <div id="preview-name" style="color: var(--text-main); font-weight: bold; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">r/communityname</div>
+                            <div style="color: var(--text-muted); font-size: 10px;">1 member</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="step-2" style="display: none;">
+            <p style="color: var(--text-muted); font-size: 14px; margin-top: 0; margin-bottom: 25px;">Decide who can view and contribute in your community.</p>
+            
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                {% for radio in form.community_type %}
+                <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: var(--text-main); font-size: 14px;">
+                    <div style="margin-top: 2px;">{{ radio.tag }}</div>
+                    <div>
+                        <div style="font-weight: bold; margin-bottom: 3px;">{{ radio.choice_label|slice:":7" }}</div>
+                        <div style="color: var(--text-muted); font-size: 12px;">{{ radio.choice_label|slice:"9:" }}</div>
+                    </div>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="step-3" style="display: none;">
+            <p style="color: var(--text-muted); font-size: 14px; margin-top: 0; margin-bottom: 25px;">Choose a topic to help redditors discover your community.</p>
+            
+            <div style="margin-bottom: 20px;">
+                <label style="color: var(--text-muted); font-size: 12px; font-weight: bold; display: block; margin-bottom: 8px;">Select a Category *</label>
+                {{ form.category }}
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border-color);">
+            
+            <div style="display: flex; gap: 5px;">
+                <div id="dot-1" style="width: 6px; height: 6px; background-color: var(--text-main); border-radius: 50%;"></div>
+                <div id="dot-2" style="width: 6px; height: 6px; background-color: var(--text-muted); border-radius: 50%;"></div>
+                <div id="dot-3" style="width: 6px; height: 6px; background-color: var(--text-muted); border-radius: 50%;"></div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button type="button" id="btn-back" style="display: none; padding: 10px 20px; border-radius: 20px; color: var(--text-main); background: transparent; font-weight: bold; border: none; cursor: pointer;">Back</button>
+                <button type="button" id="btn-next" style="background-color: var(--blue-link); color: white; border: none; padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer;">Next</button>
+                <button type="submit" id="btn-submit" style="display: none; background-color: var(--blue-link); color: white; border: none; padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer;">Create Community</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    let currentStep = 1;
+    
+    const step1 = document.getElementById('step-1');
+    const step2 = document.getElementById('step-2');
+    const step3 = document.getElementById('step-3');
+    const title = document.getElementById('step-title');
+    const btnNext = document.getElementById('btn-next');
+    const btnBack = document.getElementById('btn-back');
+    const btnSubmit = document.getElementById('btn-submit');
+    
+    // Live Preview Logic
+    const nameInput = document.getElementById('id_name');
+    const descInput = document.getElementById('id_description'); // Added to check description
+    const displayInput = document.getElementById('id_display_name');
+    const previewName = document.getElementById('preview-name');
+    
+    nameInput.addEventListener('input', function(e) {
+        let val = e.target.value.trim();
+        previewName.innerText = val ? 'r/' + val : 'r/communityname';
+        displayInput.value = val; 
+    });
+
+    // Next Button Logic WITH VALIDATION
+    btnNext.addEventListener('click', () => {
+        if (currentStep === 1) {
+            // Check if Step 1 fields are filled out
+            if (!nameInput.value.trim()) {
+                nameInput.reportValidity(); // Shows the browser's "Please fill out this field" warning
+                return; // Stop the function here
+            }
+            if (!descInput.value.trim()) {
+                descInput.reportValidity();
+                return;
+            }
+
+            step1.style.display = 'none';
+            step2.style.display = 'block';
+            title.innerText = 'What kind of community is this?';
+            btnBack.style.display = 'block';
+            document.getElementById('dot-1').style.backgroundColor = 'var(--text-muted)';
+            document.getElementById('dot-2').style.backgroundColor = 'var(--text-main)';
+            currentStep++;
+            
+        } else if (currentStep === 2) {
+            // Step 2 has a default radio button selected, so it's safe to advance
+            step2.style.display = 'none';
+            step3.style.display = 'block';
+            title.innerText = 'What will your community be about?';
+            btnNext.style.display = 'none';
+            btnSubmit.style.display = 'block';
+            document.getElementById('dot-2').style.backgroundColor = 'var(--text-muted)';
+            document.getElementById('dot-3').style.backgroundColor = 'var(--text-main)';
+            currentStep++;
+        }
+    });
+
+    // Back Button Logic
+    btnBack.addEventListener('click', () => {
+        if (currentStep === 2) {
+            step2.style.display = 'none';
+            step1.style.display = 'block';
+            title.innerText = 'Tell us about your community';
+            btnBack.style.display = 'none';
+            document.getElementById('dot-2').style.backgroundColor = 'var(--text-muted)';
+            document.getElementById('dot-1').style.backgroundColor = 'var(--text-main)';
+            currentStep--;
+        } else if (currentStep === 3) {
+            step3.style.display = 'none';
+            step2.style.display = 'block';
+            title.innerText = 'What kind of community is this?';
+            btnNext.style.display = 'block';
+            btnSubmit.style.display = 'none';
+            document.getElementById('dot-3').style.backgroundColor = 'var(--text-muted)';
+            document.getElementById('dot-2').style.backgroundColor = 'var(--text-main)';
+            currentStep--;
+        }
+    });
+</script>
+{% endblock %}

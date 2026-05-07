@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    @media screen and (max-width: 1100px) {
+        .right-sidebar {
+            display: none !important;
+        }
+    }
+</style>
+
+<div class="reddit-container">
+    
+    <aside class="left-sidebar">
+        <div class="sidebar-section">
+            <a href="{% url 'home' %}" class="sidebar-link"><span class="sidebar-icon">🏠</span> Home</a>
+            <a href="{% url 'popular' %}" class="sidebar-link"><span class="sidebar-icon">↗️</span> Popular</a>
+            <a href="{% url 'news' %}" class="sidebar-link"><span class="sidebar-icon">📰</span> News</a>
+            <a href="{% url 'explore' %}" class="sidebar-link"><span class="sidebar-icon">🧭</span> Explore</a>
+            <a href="{% url 'create_subreddit' %}" class="sidebar-link"><span class="sidebar-icon">➕</span> Start a community</a>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-heading">Communities</div>
+            {% if user.is_authenticated %}
+                <a href="{% url 'manage_communities' %}" class="sidebar-link"><span class="sidebar-icon">⚙️</span> Manage Communities</a>
+                {% for sub in user.joined_subreddits.all %}
+                    <a href="{% url 'subreddit' sub.name %}" class="sidebar-link">
+                        {% if sub.icon %}
+                            <img src="{{ sub.icon.url }}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;">
+                        {% else %}
+                            <div style="width: 24px; height: 24px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; font-weight: bold; color: var(--bg-main);">r/</div>
+                        {% endif %}
+                        r/{{ sub.name }}
+                    </a>
+                {% endfor %}
+            {% else %}
+                <p style="padding: 0 10px; font-size: 12px; color: var(--text-muted);">Sign in to see your communities.</p>
+            {% endif %}
+        </div>
+        
+        <div class="sidebar-section">
+            <div class="sidebar-heading">Resources</div>
+            <a href="https://redditinc.com/" class="sidebar-link"><span class="sidebar-icon">👽</span> About Reddit</a>
+            <a href="https://support.reddithelp.com/hc/en-us" class="sidebar-link"><span class="sidebar-icon">❓</span> Help</a>
+            <a href="https://redditinc.com/policies/reddit-rules" class="sidebar-link"><span class="sidebar-icon">📚</span> Reddit Rules</a>
+        </div>
+    </aside>
+
+    <div class="center-content" style="justify-content: center; flex-direction: row; gap: 24px; padding-top: 0; flex: 1;">
+        
+        <div class="feed-column" style="flex: 1; max-width: 740px; display: flex; flex-direction: column; min-width: 0;">
+            
+            <div style="background-color: transparent; border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; margin-bottom: 20px;">
+                
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); margin-bottom: 15px; flex-wrap: wrap;">
+                    
+                    <button onclick="history.back()" style="background-color: var(--bg-modal); border: none; color: var(--text-main); width: 32px; height: 32px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 16px; margin-right: 5px; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-input)'" onmouseout="this.style.backgroundColor='var(--bg-modal)'" title="Go back">
+                        ←
+                    </button>
+
+                    {% if post.subreddit %}
+                        {% if post.subreddit.icon %}
+                            <img src="{{ post.subreddit.icon.url }}" style="width: 20px; height: 20px; border-radius: 50%; object-fit: cover;">
+                        {% else %}
+                            <div style="width: 20px; height: 20px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold;">r/</div>
+                        {% endif %}
+                        <a href="{% url 'subreddit' post.subreddit.name %}" style="font-weight: bold; color: var(--text-main); text-decoration: none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">r/{{ post.subreddit.name }}</a>
+                    {% endif %}
+                    <div style="width: 20px; height: 20px; background-color: #ff4500; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white;">👤</div>
+                    <a href="{% url 'profile' post.author.username %}" style="font-weight: bold; color: var(--text-main); text-decoration: none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">u/{{ post.author.username }}</a>
+                    <span>• {{ post.created_at|timesince }} ago</span>
+                </div>
+
+                {% if not post.is_approved and post.subreddit and request.user == post.subreddit.creator %}
+                    <div style="background-color: rgba(255, 69, 0, 0.1); border: 1px solid #ff4500; border-radius: 8px; padding: 12px 15px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="color: var(--text-main); font-weight: bold; font-size: 13px;">🛡️ This post requires your approval to be visible.</span>
+                        <div style="display: flex; gap: 10px;">
+                            <form method="POST" action="{% url 'reject_post' post.id %}" style="margin: 0;">
+                                {% csrf_token %}
+                                <button type="submit" style="background-color: transparent; border: 1px solid #ff4500; color: var(--text-main); padding: 6px 12px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 12px;">Reject</button>
+                            </form>
+                            <form method="POST" action="{% url 'approve_post' post.id %}" style="margin: 0;">
+                                {% csrf_token %}
+                                <button type="submit" style="background-color: #ff4500; color: white; border: none; padding: 6px 12px; border-radius: 20px; font-weight: bold; cursor: pointer; font-size: 12px;">Approve</button>
+                            </form>
+                        </div>
+                    </div>
+                {% elif not post.is_approved and request.user == post.author %}
+                    <div style="background-color: var(--bg-modal); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 15px; margin-bottom: 15px;">
+                        <span style="color: var(--text-muted); font-size: 13px; font-weight: bold;">⏳ Pending Admin Approval. Only you can see this right now.</span>
+                    </div>
+                {% endif %}
+
+                <h1 style="color: var(--text-main); font-size: 20px; margin: 0 0 15px 0;">{{ post.title }}</h1>
+
+                {% if post.post_type == 'text' and post.body %}
+                    <p style="color: var(--text-main); font-size: 14px; margin: 0 0 15px 0; line-height: 1.5;">{{ post.body }}</p>
+                {% elif post.post_type == 'media' and post.media %}
+                    <div style="border-radius: 8px; overflow: hidden; margin-bottom: 15px; border: 1px solid var(--border-color);">
+                        {% if post.is_video %}
+                            <video controls style="width: 100%; max-height: 600px; background-color: black; outline: none;">
+                                <source src="{{ post.media.url }}" type="video/mp4">
+                                Your browser does not support the video tag.
+                            </video>
+                        {% else %}
+                            <img src="{{ post.media.url }}" style="width: 100%; max-height: 600px; object-fit: contain; background-color: black;">
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                <div style="display: flex; gap: 15px; margin-top: 15px; color: var(--text-muted); font-weight: bold; font-size: 12px; align-items: center; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; background-color: var(--bg-input); border-radius: 20px; overflow: hidden; width: fit-content;">
+                        <form method="POST" action="{% url 'vote_post' post.id 'upvote' %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" style="background: transparent; border: none; color: {% if request.user in post.upvotes.all %}#ff4500{% else %}var(--text-muted){% endif %}; padding: 6px 10px; cursor: pointer; font-weight: bold; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-modal)'" onmouseout="this.style.backgroundColor='transparent'">⬆️</button>
+                        </form>
+                        <span style="color: white; font-weight: bold; font-size: 12px; padding: 0 4px;">{{ post.score }}</span>
+                        <form method="POST" action="{% url 'vote_post' post.id 'downvote' %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" style="background: transparent; border: none; color: {% if request.user in post.downvotes.all %}#7193ff{% else %}var(--text-muted){% endif %}; padding: 6px 10px; cursor: pointer; font-weight: bold; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-modal)'" onmouseout="this.style.backgroundColor='transparent'">⬇️</button>
+                        </form>
+                    </div>
+                    
+                    <a href="{% url 'post_detail' post.id %}" style="text-decoration: none; display: flex;">
+                        <span style="padding: 6px 12px; background-color: var(--bg-input); border-radius: 20px; color: var(--text-main);">💬 {{ post.comments.count }} Comments</span>
+                    </a>
+                    
+                    <div style="position: relative;">
+                        <button onclick="toggleDropdown('share-drop-{{ post.id }}')" style="background-color: var(--bg-input); border: none; color: var(--text-main); font-weight: bold; padding: 6px 12px; border-radius: 20px; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: filter 0.2s;" onmouseover="this.style.filter='brightness(1.2)'" onmouseout="this.style.filter='brightness(1)'">
+                            ↗️ Share
+                        </button>
+                        
+                        <div id="share-drop-{{ post.id }}" style="display: none; position: absolute; bottom: 100%; left: 0; margin-bottom: 5px; background-color: var(--bg-main); border: 1px solid var(--border-color); border-radius: 8px; width: 250px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); z-index: 100; overflow: hidden; padding: 10px;">
+                            <div style="font-size: 12px; font-weight: bold; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase;">Share to Chat</div>
+                            
+                            <form method="POST" action="{% url 'share_post' post.id %}" style="display: flex; gap: 5px; margin-bottom: 10px;">
+                                {% csrf_token %}
+                                <input type="text" name="username" placeholder="Type username..." required style="flex: 1; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 4px; padding: 5px 8px; font-size: 12px; outline: none;">
+                                <button type="submit" style="background: #24a0ed; color: white; border: none; border-radius: 4px; padding: 5px 10px; font-weight: bold; cursor: pointer; font-size: 12px;">Send</button>
+                            </form>
+                            
+                            {% if request.user.following.exists %}
+                                <hr style="border: none; border-top: 1px solid var(--border-color); margin: 10px 0;">
+                                <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 5px;">FOLLOWING</div>
+                                <div style="max-height: 120px; overflow-y: auto;">
+                                    {% for follow in request.user.following.all %}
+                                        <form method="POST" action="{% url 'share_post' post.id %}" style="margin: 0; margin-bottom: 5px;">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="username" value="{{ follow.following.username }}">
+                                            <button type="submit" style="width: 100%; text-align: left; background: transparent; border: none; color: var(--text-main); font-size: 13px; padding: 5px; cursor: pointer; border-radius: 4px; display: flex; align-items: center; gap: 8px;" onmouseover="this.style.backgroundColor='var(--bg-modal)'" onmouseout="this.style.backgroundColor='transparent'">
+                                                👤 u/{{ follow.following.username }}
+                                            </button>
+                                        </form>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% if user.is_authenticated %}
+                <form method="POST" action="{% url 'add_comment' post.id %}" style="margin-bottom: 20px;">
+                    {% csrf_token %}
+                    <div style="border: 1px solid var(--border-color); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;">
+                        <textarea name="body" placeholder="Join the conversation" required style="width: 100%; box-sizing: border-box; background-color: var(--bg-main); border: none; color: var(--text-main); padding: 12px 20px; outline: none; resize: vertical; min-height: 60px; font-family: inherit; font-size: 14px;"></textarea>
+                        <div style="background-color: var(--bg-input); padding: 8px 15px; display: flex; justify-content: flex-end;">
+                            <button type="submit" style="background-color: #ff4500; color: white; border: none; padding: 6px 16px; border-radius: 20px; font-weight: bold; cursor: pointer;">Comment</button>
+                        </div>
+                    </div>
+                </form>
+            {% endif %}
+
+            <div style="margin-top: 10px;">
+                {% for comment in comments %}
+                    {% include 'posts/comment_thread.html' with comment=comment post=post %}
+                {% empty %}
+                    <div style="text-align: center; color: var(--text-muted); padding: 40px; font-size: 14px;">
+                        No comments yet. Be the first to share what you think!
+                    </div>
+                {% endfor %}
+            </div>
+
+        </div>
+
+        <div class="right-sidebar" style="width: 320px; display: block;">
+            {% if subreddit %}
+                <div style="background-color: var(--bg-modal); border: 1px solid var(--border-color); border-radius: 12px; padding: 15px;">
+                    <h2 style="color: var(--text-main); font-size: 16px; margin: 0 0 10px 0;">r/{{ subreddit.name }}</h2>
+                    <p style="color: var(--text-muted); font-size: 14px; margin: 0 0 15px 0; line-height: 1.4;">{{ subreddit.description }}</p>
+                    <hr style="border: none; border-top: 1px solid var(--border-color); margin: 15px 0;">
+                    <div style="display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: 12px; font-weight: bold;">
+                        <div>{{ subreddit.members.count }} Members</div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}

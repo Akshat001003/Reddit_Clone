@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="reddit-container" style="justify-content: center; align-items: center; min-height: 80vh; display: flex;">
+    
+    <div style="text-align: center; max-width: 500px; padding: 40px; background-color: var(--bg-modal); border: 1px solid var(--border-color); border-radius: 12px;">
+        <div style="font-size: 50px; margin-bottom: 20px;">🔒</div>
+        <h2 style="color: var(--text-main); margin: 0 0 10px 0;">r/{{ subreddit.name }} is a private community</h2>
+        <p style="color: var(--text-muted); font-size: 14px; line-height: 1.5; margin-bottom: 30px;">
+            The moderators have set this community to private. Only approved members can view and take part in its discussions.
+        </p>
+        
+        {% if user.is_authenticated %}
+            {% if has_requested %}
+                <button disabled style="background-color: transparent; border: 1px solid var(--border-color); color: var(--text-muted); padding: 10px 24px; border-radius: 20px; font-weight: bold; cursor: not-allowed;">Request Pending...</button>
+            {% else %}
+                <form method="POST" action="{% url 'request_join' subreddit.name %}">
+                    {% csrf_token %}
+                    <button type="submit" style="background-color: var(--text-main); color: var(--bg-main); padding: 10px 24px; border-radius: 20px; font-weight: bold; border: none; cursor: pointer; transition: opacity 0.2s;">Request to Join</button>
+                </form>
+            {% endif %}
+        {% else %}
+            <button onclick="document.getElementById('login-modal').classList.add('active')" style="background-color: var(--text-main); color: var(--bg-main); padding: 10px 24px; border-radius: 20px; font-weight: bold; border: none; cursor: pointer;">Log in to Request</button>
+        {% endif %}
+        
+        <div style="margin-top: 20px;">
+            <a href="{% url 'explore' %}" style="color: var(--blue-link); text-decoration: none; font-size: 14px; font-weight: bold;">← Back to Explore</a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

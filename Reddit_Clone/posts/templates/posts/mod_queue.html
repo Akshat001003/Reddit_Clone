@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="reddit-container">
+    
+    <aside class="left-sidebar">
+        <div class="sidebar-section">
+            <a href="{% url 'home' %}" class="sidebar-link"><span class="sidebar-icon">🏠</span> Home</a>
+            <a href="{% url 'explore' %}" class="sidebar-link"><span class="sidebar-icon">🧭</span> Explore</a>
+        </div>
+        
+        <div class="sidebar-section">
+            <div class="sidebar-heading" style="color: var(--text-muted); font-size: 10px; font-weight: bold; margin-bottom: 10px; text-transform: uppercase;">Moderation</div>
+            <a href="{% url 'mod_queue' %}" class="sidebar-link" style="background-color: var(--bg-modal); font-weight: bold;">
+                <span class="sidebar-icon">🛡️</span> Mod Queue
+            </a>
+        </div>
+    </aside>
+
+    <div class="center-content" style="justify-content: flex-start; flex-direction: column; max-width: 650px;">
+        
+        <div style="margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 15px;">
+            <h1 style="color: var(--text-main); font-size: 22px; margin: 0;">Mod Queue</h1>
+            <p style="color: var(--text-muted); font-size: 14px; margin: 5px 0 0 0;">Review pending posts for your private communities.</p>
+        </div>
+
+        {% if pending_posts %}
+            {% for post in pending_posts %}
+                <div style="background-color: var(--bg-main); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; margin-bottom: 15px;">
+                    
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--text-muted);">
+                        <span style="font-weight: bold; color: var(--text-main);">u/{{ post.author.username }}</span>
+                        <span>wants to post in</span>
+                        <span style="font-weight: bold; color: var(--text-main);">r/{{ post.subreddit.name }}</span>
+                        <span>•</span>
+                        <span>{{ post.created_at|timesince }} ago</span>
+                    </div>
+
+                    <h2 style="color: var(--text-main); font-size: 16px; margin: 0 0 10px 0;">{{ post.title }}</h2>
+                    {% if post.post_type == 'text' %}
+                        <p style="color: var(--text-muted); font-size: 14px; margin: 0 0 15px 0;">{{ post.body }}</p>
+                    {% elif post.post_type == 'media' %}
+                        <img src="{{ post.media.url }}" style="width: 100%; max-height: 300px; object-fit: contain; background-color: black; margin-bottom: 15px; border-radius: 8px;">
+                    {% endif %}
+
+                    <div style="display: flex; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                        
+                        <form method="POST" action="{% url 'approve_post' post.id %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" style="background-color: #24a0ed; color: white; border: none; padding: 8px 24px; border-radius: 20px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                                ✓ Approve
+                            </button>
+                        </form>
+
+                        <form method="POST" action="{% url 'reject_post' post.id %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" style="background-color: transparent; color: #ff4500; border: 1px solid #ff4500; padding: 8px 24px; border-radius: 20px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                                ✕ Reject
+                            </button>
+                        </form>
+
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align: center; padding: 60px 20px; border: 1px dashed var(--border-color); border-radius: 8px;">
+                <div style="font-size: 40px; margin-bottom: 10px;">✨</div>
+                <h3 style="color: var(--text-main); margin: 0 0 5px 0;">The queue is clear!</h3>
+                <p style="color: var(--text-muted); font-size: 14px; margin: 0;">You have no pending posts to review.</p>
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+{% endblock %}

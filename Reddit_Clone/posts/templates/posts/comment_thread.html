@@ -1,0 +1,47 @@
+<div style="border-left: 1px solid var(--border-color); padding-left: 15px; margin-top: 15px; margin-bottom: 5px;">
+    
+    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 5px;">
+        <div style="width: 24px; height: 24px; background-color: #ff4500; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 12px; color: white;">👤</div>
+        <a href="{% url 'profile' comment.author.username %}" style="font-weight: bold; color: var(--text-main); font-size: 13px; text-decoration: none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">{{ comment.author.username }}</a>
+        <span style="color: var(--text-muted); font-size: 12px;">• {{ comment.created_at|timesince }} ago</span>
+    </div>
+
+    <div style="color: var(--text-main); font-size: 14px; margin-bottom: 10px; line-height: 1.5;">
+        {{ comment.body }}
+    </div>
+
+    <div style="display: flex; gap: 15px; margin-bottom: 10px;">
+        <div style="display: flex; align-items: center; gap: 5px;">
+            <form method="POST" action="{% url 'vote_comment' comment.id 'upvote' %}" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" style="background: transparent; border: none; color: {% if user in comment.upvotes.all %}#ff4500{% else %}var(--text-muted){% endif %}; font-size: 14px; cursor: pointer; padding: 2px;">⬆️</button>
+            </form>
+            <span style="color: var(--text-main); font-size: 12px; font-weight: bold;">{{ comment.score }}</span>
+            <form method="POST" action="{% url 'vote_comment' comment.id 'downvote' %}" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" style="background: transparent; border: none; color: {% if user in comment.downvotes.all %}#7193ff{% else %}var(--text-muted){% endif %}; font-size: 14px; cursor: pointer; padding: 2px;">⬇️</button>
+            </form>
+        </div>
+        
+        <div onclick="document.getElementById('reply-form-{{ comment.id }}').style.display='block'" style="display: flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: 12px; font-weight: bold; cursor: pointer; padding: 4px 8px; border-radius: 20px; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-modal)'" onmouseout="this.style.backgroundColor='transparent'">
+            💬 Reply
+        </div>
+    </div>
+
+    <form id="reply-form-{{ comment.id }}" method="POST" action="{% url 'add_comment' post.id %}" style="display: none; margin-bottom: 15px;">
+        {% csrf_token %}
+        <input type="hidden" name="parent_id" value="{{ comment.id }}">
+        <div style="display: flex; flex-direction: column; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden;">
+            <textarea name="body" placeholder="What are your thoughts?" required style="width: 100%; box-sizing: border-box; background-color: var(--bg-modal); border: none; color: var(--text-main); padding: 10px 15px; outline: none; resize: vertical; min-height: 80px;"></textarea>
+            <div style="background-color: var(--bg-input); padding: 8px; display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="document.getElementById('reply-form-{{ comment.id }}').style.display='none'" style="background: transparent; border: none; color: var(--text-main); font-weight: bold; cursor: pointer; padding: 6px 12px; border-radius: 20px;">Cancel</button>
+                <button type="submit" style="background-color: #ff4500; color: white; border: none; padding: 6px 16px; border-radius: 20px; font-weight: bold; cursor: pointer;">Reply</button>
+            </div>
+        </div>
+    </form>
+
+    {% for reply in comment.replies.all %}
+        {% include 'posts/comment_thread.html' with comment=reply post=post %}
+    {% endfor %}
+
+</div>

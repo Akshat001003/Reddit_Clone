@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="reddit-container">
+    
+    <aside class="left-sidebar">
+        <div class="sidebar-section">
+            <a href="{% url 'home' %}" class="sidebar-link"><span class="sidebar-icon">🏠</span> Home</a>
+            <a href="{% url 'popular' %}" class="sidebar-link"><span class="sidebar-icon">↗️</span> Popular</a>
+            <a href="{% url 'news' %}" class="sidebar-link"><span class="sidebar-icon">📰</span> News</a>
+            <a href="{% url 'explore' %}" class="sidebar-link"><span class="sidebar-icon">🧭</span> Explore</a>
+            <a href="{% url 'create_subreddit' %}" class="sidebar-link"><span class="sidebar-icon">➕</span> Start a community</a>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-heading">Communities</div>
+            {% if user.is_authenticated %}
+                <a href="{% url 'manage_communities' %}" class="sidebar-link"><span class="sidebar-icon">⚙️</span> Manage Communities</a>
+                {% for sub in user.joined_subreddits.all %}
+                    <a href="{% url 'subreddit' sub.name %}" class="sidebar-link">
+                        {% if sub.icon %}
+                            <img src="{{ sub.icon.url }}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;">
+                        {% else %}
+                            <div style="width: 24px; height: 24px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; font-weight: bold; color: var(--bg-main);">r/</div>
+                        {% endif %}
+                        r/{{ sub.name }}
+                    </a>
+                {% endfor %}
+            {% else %}
+                <p style="padding: 0 10px; font-size: 12px; color: var(--text-muted);">Sign in to see your communities.</p>
+            {% endif %}
+        </div>
+        
+        <div class="sidebar-section">
+            <div class="sidebar-heading">Resources</div>
+            <a href="https://redditinc.com/" class="sidebar-link"><span class="sidebar-icon">👽</span> About Reddit</a>
+            <a href="https://support.reddithelp.com/hc/en-us" class="sidebar-link"><span class="sidebar-icon">❓</span> Help</a>
+            <a href="https://redditinc.com/policies/reddit-rules" class="sidebar-link"><span class="sidebar-icon">📚</span> Reddit Rules</a>
+        </div>
+    </aside>
+
+    <div class="center-content" style="flex-direction: row; gap: 0; padding: 0; height: calc(100vh - 60px); max-width: 1200px; margin: 0 auto; border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; background-color: var(--bg-main);">
+        
+        <div style="width: 320px; border-right: 1px solid var(--border-color); display: flex; flex-direction: column; background-color: var(--bg-modal);">
+            
+            <div style="padding: 20px; border-bottom: 1px solid var(--border-color);">
+                <h2 style="color: var(--text-main); margin: 0 0 15px 0; font-size: 18px; display: flex; align-items: center; gap: 10px;">💬 Chats</h2>
+                
+                <form method="GET" action="{% url 'chat_index' %}" style="display: flex; align-items: center; background-color: var(--bg-input); border-radius: 20px; padding: 8px 15px;">
+                    <span style="color: var(--text-muted); font-size: 14px; margin-right: 8px;">🔍</span>
+                    <input type="text" name="q" value="{{ search_query }}" placeholder="Find a user..." style="background: transparent; border: none; outline: none; color: var(--text-main); width: 100%; font-size: 13px;">
+                </form>
+            </div>
+
+            <div style="flex: 1; overflow-y: auto; padding: 10px;">
+                
+                {% if search_results %}
+                    <div style="color: var(--text-muted); font-size: 11px; font-weight: bold; text-transform: uppercase; margin: 10px 10px 5px 10px;">Search Results</div>
+                    {% for result in search_results %}
+                        <a href="{% url 'chat_view' result.username %}" style="display: flex; align-items: center; gap: 10px; padding: 10px; text-decoration: none; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-input)'" onmouseout="this.style.backgroundColor='transparent'">
+                            {% if result.profile.avatar %}
+                                <img src="{{ result.profile.avatar.url }}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                            {% else %}
+                                <div style="width: 32px; height: 32px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white;">👤</div>
+                            {% endif %}
+                            <div style="color: var(--text-main); font-weight: bold; font-size: 14px;">u/{{ result.username }}</div>
+                        </a>
+                    {% endfor %}
+                    <hr style="border: none; border-top: 1px solid var(--border-color); margin: 15px 10px;">
+                {% endif %}
+
+                <div style="color: var(--text-muted); font-size: 11px; font-weight: bold; text-transform: uppercase; margin: 10px 10px 5px 10px;">Conversations</div>
+                
+                {% for chat_user in sidebar_users %}
+                    <div style="display: flex; align-items: center; padding: 10px; border-radius: 8px; transition: background 0.2s; {% if active_chat_user == chat_user %}background-color: var(--bg-input);{% endif %}" onmouseover="this.style.backgroundColor='var(--bg-input)'" onmouseout="this.style.backgroundColor='{% if active_chat_user == chat_user %}var(--bg-input){% else %}transparent{% endif %}'">
+                        
+                        <a href="{% url 'profile' chat_user.username %}" style="margin-right: 10px; text-decoration: none; position: relative; display: block;" title="View Profile">
+                            {% if chat_user.profile.avatar %}
+                                <img src="{{ chat_user.profile.avatar.url }}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                            {% else %}
+                                <div style="width: 32px; height: 32px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white;">👤</div>
+                            {% endif %}
+                            
+                            {% if chat_user.unread_count > 0 %}
+                                <div style="position: absolute; top: 0; right: 0; width: 10px; height: 10px; background-color: #ff4500; border-radius: 50%; border: 2px solid var(--bg-modal);"></div>
+                            {% endif %}
+                        </a>
+                        
+                        <a href="{% url 'chat_view' chat_user.username %}" style="flex: 1; text-decoration: none;">
+                            <div style="color: var(--text-main); font-size: 14px; {% if chat_user.unread_count > 0 %}font-weight: bold;{% endif %}">{{ chat_user.username }}</div>
+                            
+                            {% if chat_user.unread_count > 0 %}
+                                <div style="color: #ff4500; font-size: 11px; font-weight: bold; margin-top: 2px;">{{ chat_user.unread_count }} new message{{ chat_user.unread_count|pluralize }}</div>
+                            {% endif %}
+                        </a>
+                        
+                    </div>
+                {% empty %}
+                    <p style="color: var(--text-muted); font-size: 12px; padding: 0 10px;">No active conversations.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="flex: 1; display: flex; flex-direction: column; background-color: var(--bg-main);">
+            {% if active_chat_user %}
+                <div style="padding: 15px 20px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 15px; background-color: var(--bg-modal);">
+                    {% if active_chat_user.profile.avatar %}
+                        <img src="{{ active_chat_user.profile.avatar.url }}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                    {% else %}
+                        <div style="width: 40px; height: 40px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-size: 18px;">👤</div>
+                    {% endif %}
+                    <div>
+                        <h3 style="color: var(--text-main); margin: 0; font-size: 16px;">{{ active_chat_user.username }}</h3>
+                        <a href="{% url 'profile' active_chat_user.username %}" style="color: var(--text-muted); font-size: 12px; text-decoration: none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">View Profile</a>
+                    </div>
+                </div>
+
+                <div style="flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px;" id="chat-box">
+                    {% for msg in chat_messages %}
+                        <div style="display: flex; flex-direction: column; max-width: 70%; {% if msg.sender == request.user %}align-self: flex-end; align-items: flex-end;{% else %}align-self: flex-start; align-items: flex-start;{% endif %}">
+                            
+                            <div style="display: flex; gap: 8px; align-items: flex-end;">
+                                {% if msg.sender != request.user %}
+                                    {% if msg.sender.profile.avatar %}
+                                        <img src="{{ msg.sender.profile.avatar.url }}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex-shrink: 0;">
+                                    {% else %}
+                                        <div style="width: 24px; height: 24px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-size: 10px; flex-shrink: 0;">👤</div>
+                                    {% endif %}
+                                {% endif %}
+                                
+                                <div style="background-color: {% if msg.sender == request.user %}#24a0ed{% else %}var(--bg-input){% endif %}; color: {% if msg.sender == request.user %}white{% else %}var(--text-main){% endif %}; padding: 10px 15px; border-radius: 18px; border-bottom-left-radius: {% if msg.sender != request.user %}4px{% else %}18px{% endif %}; border-bottom-right-radius: {% if msg.sender == request.user %}4px{% else %}18px{% endif %}; font-size: 14px; line-height: 1.4;">
+                                    
+                                    {% if msg.text %}
+                                        <div style="margin-bottom: {% if msg.media %}10px{% else %}0{% endif %};">{{ msg.text }}</div>
+                                    {% endif %}
+                                    
+                                    {% if msg.media %}
+                                        <img src="{{ msg.media.url }}" style="max-width: 100%; border-radius: 8px;">
+                                    {% endif %}
+                                    
+                                    {% if msg.shared_post %}
+                                        <a href="{% url 'post_detail' msg.shared_post.id %}" style="display: block; margin-top: 10px; background-color: {% if msg.sender == request.user %}rgba(0,0,0,0.15){% else %}var(--bg-main){% endif %}; border: 1px solid {% if msg.sender == request.user %}rgba(255,255,255,0.2){% else %}var(--border-color){% endif %}; border-radius: 8px; padding: 12px; text-decoration: none; color: inherit; transition: filter 0.2s;" onmouseover="this.style.filter='brightness(1.1)'" onmouseout="this.style.filter='brightness(1)'">
+                                            <div style="font-size: 11px; opacity: 0.8; margin-bottom: 4px; display: flex; align-items: center; gap: 5px;">
+                                                {% if msg.shared_post.subreddit %}
+                                                    <span>r/{{ msg.shared_post.subreddit.name }}</span>
+                                                {% else %}
+                                                    <span>u/{{ msg.shared_post.author.username }}</span>
+                                                {% endif %}
+                                            </div>
+                                            <div style="font-weight: bold; font-size: 13px;">{{ msg.shared_post.title }}</div>
+                                            <div style="font-size: 11px; opacity: 0.8; margin-top: 6px;">Click to view post</div>
+                                        </a>
+                                    {% endif %}
+                                    
+                                </div>
+                            </div>
+                            <span style="color: var(--text-muted); font-size: 10px; margin-top: 4px; padding: 0 32px;">{{ msg.created_at|date:"M d, g:i a" }}</span>
+                        </div>
+                    {% empty %}
+                        <div style="margin: auto; text-align: center; color: var(--text-muted);">
+                            <div style="font-size: 40px; margin-bottom: 10px;">👋</div>
+                            <h3 style="margin: 0 0 5px 0; color: var(--text-main);">Say hello to {{ active_chat_user.username }}!</h3>
+                            <p style="margin: 0; font-size: 13px;">This is the start of your conversation.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div style="padding: 15px 20px; border-top: 1px solid var(--border-color); background-color: var(--bg-modal);">
+                    <form method="POST" action="{% url 'send_message' active_chat_user.username %}" enctype="multipart/form-data" style="display: flex; gap: 10px; align-items: center; background-color: var(--bg-input); border-radius: 24px; padding: 8px 15px;">
+                        {% csrf_token %}
+                        
+                        <label for="chat-media-upload" style="color: var(--text-muted); cursor: pointer; font-size: 18px; padding: 5px; transition: color 0.2s;" onmouseover="this.style.color='var(--text-main)'" onmouseout="this.style.color='var(--text-muted)'" title="Attach Image or Video">
+                            📎
+                        </label>
+                        <input type="file" id="chat-media-upload" name="media" accept="image/*,video/*" style="display: none;">
+                        
+                        <input type="text" name="text" placeholder="Message u/{{ active_chat_user.username }}..." style="flex: 1; background: transparent; border: none; outline: none; color: var(--text-main); font-size: 14px;">
+                        
+                        <button type="submit" style="background: transparent; border: none; color: #24a0ed; cursor: pointer; font-size: 20px; padding: 0 5px;" title="Send">
+                            ➤
+                        </button>
+                    </form>
+                </div>
+
+                <script>
+                    // Auto-scroll the chat box to the bottom when the page loads
+                    const chatBox = document.getElementById('chat-box');
+                    if (chatBox) {
+                        chatBox.scrollTop = chatBox.scrollHeight;
+                    }
+                </script>
+
+            {% else %}
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text-muted);">
+                    <div style="font-size: 60px; margin-bottom: 20px;">💬</div>
+                    <h2 style="color: var(--text-main); margin: 0 0 10px 0;">Welcome to Chat</h2>
+                    <p style="margin: 0; font-size: 14px;">Select a user from the sidebar or search for someone to start talking.</p>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}

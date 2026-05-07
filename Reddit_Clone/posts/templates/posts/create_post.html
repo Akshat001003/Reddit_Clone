@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .reddit-post-btn {
+        background-color: #ff4500; /* Standard Reddit Orange */
+        border: none; 
+        color: white; 
+        padding: 8px 16px; 
+        border-radius: 20px; 
+        font-weight: bold; 
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .reddit-post-btn:hover {
+        background-color: #ff5414; /* Lighter Orange on Hover */
+    }
+    .reddit-post-btn:active {
+        background-color: #ff6b33; /* Even Lighter Orange on Click */
+    }
+</style>
+
+<div class="reddit-container">
+    
+    <aside class="left-sidebar">
+        <div class="sidebar-section">
+            <a href="{% url 'home' %}" class="sidebar-link"><span class="sidebar-icon">🏠</span> Home</a>
+            <a href="{% url 'popular' %}" class="sidebar-link"><span class="sidebar-icon">↗️</span> Popular</a>
+            <a href="{% url 'news' %}" class="sidebar-link"><span class="sidebar-icon">📰</span> News</a>
+            <a href="{% url 'explore' %}" class="sidebar-link"><span class="sidebar-icon">🧭</span> Explore</a>
+            <a href="{% url 'create_subreddit' %}" class="sidebar-link"><span class="sidebar-icon">➕</span> Start a community</a>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-heading">Communities</div>
+            {% if user.is_authenticated %}
+                <a href="{% url 'manage_communities' %}" class="sidebar-link"><span class="sidebar-icon">⚙️</span> Manage Communities</a>
+                {% for sub in user.joined_subreddits.all %}
+                    <a href="{% url 'subreddit' sub.name %}" class="sidebar-link">
+                        {% if sub.icon %}
+                            <img src="{{ sub.icon.url }}" style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover;">
+                        {% else %}
+                            <div style="width: 24px; height: 24px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 10px; font-weight: bold; color: var(--bg-main);">r/</div>
+                        {% endif %}
+                        r/{{ sub.name }}
+                    </a>
+                {% endfor %}
+            {% else %}
+                <p style="padding: 0 10px; font-size: 12px; color: var(--text-muted);">Sign in to see your communities.</p>
+            {% endif %}
+        </div>
+        
+        <div class="sidebar-section">
+            <div class="sidebar-heading">Resources</div>
+            <a href="https://redditinc.com/" class="sidebar-link"><span class="sidebar-icon">👽</span> About Reddit</a>
+            <a href="https://support.reddithelp.com/hc/en-us" class="sidebar-link"><span class="sidebar-icon">❓</span> Help</a>
+            <a href="https://redditinc.com/policies/reddit-rules" class="sidebar-link"><span class="sidebar-icon">📚</span> Reddit Rules</a>
+        </div>
+    </aside>
+
+    <div style="flex: 1; display: flex; justify-content: center; padding-top: 20px;">
+        
+        <div class="center-content" style="justify-content: flex-start; flex-direction: column; width: 100%; max-width: 740px;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 20px;">
+                <h1 style="color: var(--text-main); margin: 0; font-size: 20px;">Create post</h1>
+                <span style="color: var(--text-muted); font-size: 12px; font-weight: bold; cursor: pointer;">Drafts</span>
+            </div>
+
+            <button onclick="toggleModal('community-modal')" id="selected-community-btn" style="background-color: transparent; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 16px; border-radius: 20px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; width: fit-content; margin-bottom: 20px; transition: background 0.2s;">
+                <span id="community-icon">{% if preselected_subreddit %}🌐{% else %}🔍{% endif %}</span>
+                <span id="community-name">
+                    {% if preselected_subreddit %}
+                        r/{{ preselected_subreddit.name }}
+                    {% else %}
+                        Select Community
+                    {% endif %}
+                </span>
+                <span style="font-size: 10px;">▼</span>
+            </button>
+
+            <form method="POST" action="{% url 'create_post' %}" enctype="multipart/form-data" style="background-color: var(--bg-main); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden;">
+                {% csrf_token %}
+                
+                <input type="hidden" name="subreddit_id" id="hidden-subreddit-id" value="{% if preselected_subreddit %}{{ preselected_subreddit.id }}{% endif %}">
+                <input type="hidden" name="post_type" id="hidden-post-type" value="text">
+
+                <div style="display: flex; border-bottom: 1px solid var(--border-color);">
+                    <div onclick="switchTab('text')" class="post-tab active-tab" id="tab-text" style="flex: 1; text-align: center; padding: 15px; color: var(--text-main); font-weight: bold; font-size: 14px; cursor: pointer; border-right: 1px solid var(--border-color);">Text</div>
+                    <div onclick="switchTab('media')" class="post-tab" id="tab-media" style="flex: 1; text-align: center; padding: 15px; color: var(--text-muted); font-weight: bold; font-size: 14px; cursor: pointer; border-right: 1px solid var(--border-color);">Images & Video</div>
+                    <div onclick="switchTab('link')" class="post-tab" id="tab-link" style="flex: 1; text-align: center; padding: 15px; color: var(--text-muted); font-weight: bold; font-size: 14px; cursor: pointer;">Link</div>
+                </div>
+
+                <div style="padding: 16px;">
+                    <input type="text" name="title" placeholder="Title*" required style="width: 100%; box-sizing: border-box; background-color: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 15px; border-radius: 4px; font-size: 14px; margin-bottom: 15px; outline: none;">
+                    <textarea id="input-text" name="body" placeholder="Body text (optional)" rows="8" style="width: 100%; box-sizing: border-box; background-color: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 15px; border-radius: 4px; font-size: 14px; outline: none; resize: vertical;"></textarea>
+                    
+                    <div id="input-media" style="display: none; width: 100%; box-sizing: border-box; border: 1px dashed var(--border-color); border-radius: 8px; padding: 60px 20px; text-align: center; cursor: pointer;">
+                        <div style="color: var(--text-muted); font-size: 14px; font-weight: bold; margin-bottom: 10px;">Drag and Drop or upload media ☁️</div>
+                        <input type="file" name="media" style="color: var(--text-muted); font-size: 12px; margin-top: 10px;">
+                    </div>
+
+                    <input id="input-link" type="url" name="link_url" placeholder="Url" style="display: none; width: 100%; box-sizing: border-box; background-color: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 15px; border-radius: 4px; font-size: 14px; outline: none;">
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 16px; background-color: var(--bg-modal); border-top: 1px solid var(--border-color);">
+                    <button type="button" style="background-color: transparent; border: 1px solid var(--text-main); color: var(--text-main); padding: 8px 16px; border-radius: 20px; font-weight: bold; cursor: pointer;">Save Draft</button>
+                    <button type="submit" class="reddit-post-btn">Post</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="community-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.7); z-index: 1000; justify-content: center; align-items: center;">
+    <div style="background-color: var(--bg-main); width: 400px; max-height: 80vh; border-radius: 12px; border: 1px solid var(--border-color); display: flex; flex-direction: column;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; border-bottom: 1px solid var(--border-color);">
+            <h3 style="margin: 0; color: var(--text-main);">Post to</h3>
+            <span onclick="toggleModal('community-modal')" style="color: var(--text-muted); cursor: pointer; font-size: 18px;">✖</span>
+        </div>
+        <div style="padding: 15px;">
+            <input type="text" placeholder="🔍 Search communities" style="width: 100%; box-sizing: border-box; background-color: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 15px; border-radius: 20px; outline: none;">
+        </div>
+        <div style="overflow-y: auto; flex: 1; padding: 0 15px 15px 15px;">
+            <div onclick="selectCommunity('', 'u/{{ user.username }}', '👤')" style="display: flex; align-items: center; gap: 10px; padding: 10px; cursor: pointer; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-modal)'" onmouseout="this.style.backgroundColor='transparent'">
+                <div style="width: 32px; height: 32px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 14px;">👤</div>
+                <div>
+                    <div style="color: var(--text-main); font-weight: bold; font-size: 14px;">u/{{ user.username }}</div>
+                    <div style="color: var(--text-muted); font-size: 12px;">Your profile</div>
+                </div>
+            </div>
+            <hr style="border-top: 1px solid var(--border-color); margin: 10px 0;">
+            {% for sub in user_subreddits %}
+                <div onclick="selectCommunity('{{ sub.id }}', 'r/{{ sub.name }}', '🌐')" style="display: flex; align-items: center; gap: 10px; padding: 10px; cursor: pointer; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-modal)'" onmouseout="this.style.backgroundColor='transparent'">
+                    <div style="width: 32px; height: 32px; background-color: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; color: white;">r/</div>
+                    <div>
+                        <div style="color: var(--text-main); font-weight: bold; font-size: 14px;">r/{{ sub.name }}</div>
+                        <div style="color: var(--text-muted); font-size: 12px;">{{ sub.members.count }} members</div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabName) {
+        document.querySelectorAll('.post-tab').forEach(tab => {
+            tab.style.color = 'var(--text-muted)';
+            tab.style.borderBottom = 'none';
+        });
+        document.getElementById('input-text').style.display = 'none';
+        document.getElementById('input-media').style.display = 'none';
+        document.getElementById('input-link').style.display = 'none';
+
+        let activeTab = document.getElementById('tab-' + tabName);
+        activeTab.style.color = 'var(--text-main)';
+        activeTab.style.borderBottom = '2px solid var(--text-main)';
+
+        document.getElementById('input-' + tabName).style.display = 'block';
+        document.getElementById('hidden-post-type').value = tabName;
+    }
+
+    function toggleModal(modalId) {
+        const modal = document.getElementById(modalId);
+        modal.style.display = (modal.style.display === 'none' || modal.style.display === '') ? 'flex' : 'none';
+    }
+
+    function selectCommunity(id, name, icon) {
+        document.getElementById('community-name').innerText = name;
+        document.getElementById('community-icon').innerText = icon;
+        document.getElementById('hidden-subreddit-id').value = id;
+        toggleModal('community-modal');
+    }
+
+    window.onload = function() {
+        switchTab('text');
+    };
+</script>
+{% endblock %}

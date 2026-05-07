@@ -1,0 +1,386 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reddit Clone</title>
+    <link rel="stylesheet" href="{% static 'users/css/main.css' %}">
+    
+    <style>
+    /* Logo Styling - Responsive */
+    .logo-full { color: #ff4500; font-weight: bold; font-size: 20px; display: inline; }
+    .logo-mobile { display: none; color: #ff4500; font-weight: bold; font-size: 20px; }
+    
+    /* Responsive Sidebar Engine */
+    .left-sidebar, .right-sidebar {
+        transition: transform 0.3s ease-in-out;
+    }
+    
+    #mobile-overlay {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background: rgba(0,0,0,0.6);
+        z-index: 998;
+    }
+
+    .mobile-nav-btn { display: none !important; }
+
+    /* =========================================
+       SIDEBAR & TABLET LAYOUTS
+       ========================================= */
+
+    /* Mobile & Tablet view for Left Sidebar */
+    @media (max-width: 992px) {
+        .mobile-nav-btn { display: flex !important; }
+        
+        .left-sidebar {
+            display: block !important;
+            width: 260px !important;
+            position: fixed;
+            top: 60px; 
+            left: 0;
+            bottom: 0;
+            z-index: 1000;
+            background-color: var(--bg-main);
+            transform: translateX(-100%);
+            box-shadow: 2px 0 10px rgba(0,0,0,0.5);
+            padding-bottom: 60px;
+            overflow-y: auto;
+        }
+        .left-sidebar.open { transform: translateX(0) !important; }
+    }
+
+    /* Mobile & Tablet view for Right Sidebar */
+    @media (max-width: 1100px) {
+        .right-sidebar {
+            display: block !important;
+            position: fixed;
+            top: 60px;
+            right: 0;
+            bottom: 0;
+            width: 280px !important;
+            z-index: 1000;
+            background-color: var(--bg-main);
+            transform: translateX(100%);
+            box-shadow: -2px 0 10px rgba(0,0,0,0.5);
+            overflow-y: auto;
+        }
+        .right-sidebar.open { transform: translateX(0) !important; }
+    }
+
+    /* THE TABLET CENTERING & PADDING FIX */
+    @media (min-width: 769px) and (max-width: 1100px) {
+        /* Adds a safe 24px margin so Manage/Explore don't touch the left edge */
+        .reddit-container, main, .main-content {
+            margin-left: 0 !important;
+            padding-left: 24px !important; 
+            padding-right: 24px !important;
+            box-sizing: border-box !important;
+        }
+        .center-content {
+            margin-left: 0 !important;
+            padding-left: 0 !important;
+            justify-content: center !important;
+            width: 100% !important;
+        }
+        .feed-column {
+            margin: 0 auto !important;
+            max-width: 700px !important;
+        }
+    }
+
+    /* =========================================
+       MOBILE NAVBAR FIXES
+       ========================================= */
+    @media (max-width: 700px) {
+        .hide-on-mobile { display: none !important; }
+        .search-container { margin: 0 10px !important; }
+        .search-input { width: 120px !important; font-size: 13px !important; }
+        .nav-buttons { gap: 8px !important; }
+    }
+
+    @media (max-width: 500px) {
+        .logo-full { display: none; }
+        .logo-mobile { display: inline; }
+        
+        body { overflow-x: hidden; }
+        nav { padding: 5px 10px !important; flex-wrap: nowrap !important; }
+        
+        .search-container { margin: 0 5px !important; flex: 0 1 auto !important; min-width: 0 !important; }
+        .search-container form { padding: 4px 8px !important; }
+        .search-input { min-width: 50px !important; font-size: 12px !important; }
+        
+        .nav-buttons { gap: 8px !important; flex-shrink: 0 !important; }
+        .nav-buttons a { font-size: 16px !important; padding: 4px !important; }
+        #profile-dropdown-btn img, #profile-dropdown-btn div { 
+            width: 28px !important; 
+            height: 28px !important; 
+        }
+    }
+
+    /* =========================================
+       SURGICAL MOBILE PATCH (Community Buttons & Edges)
+       ========================================= */
+    @media (max-width: 768px) {
+        
+        /* Stop horizontal scrolling */
+        .post-card, .community-card, img {
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        
+        /* Add a safe 10px breathing room on mobile for Manage/Explore */
+        .reddit-container, .center-content, main {
+            margin-left: 0 !important;
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+            box-sizing: border-box !important;
+        }
+
+        /* Fix manage communities layout */
+        .manage-layout {
+            display: flex !important;
+            flex-direction: column !important;
+        }
+        .manage-layout > div, .manage-layout > aside {
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 0 20px 0 !important;
+        }
+
+        /* COMMUNITY HEADER FIXES */
+        .community-header, .community-info-container {
+            height: auto !important;
+            min-height: 50px !important;
+            flex-wrap: wrap !important;
+        }
+
+        /* 1. Hide Create Button */
+        .comm-create-btn {
+            display: none !important;
+        }
+
+        /* 2. Pin 'i' Button to Top Right (Under Banner) */
+        .comm-about-btn {
+            position: absolute !important;
+            top: 15px !important; 
+            right: 20px !important; 
+            margin: 0 !important;
+            width: 32px !important;
+            height: 32px !important;
+            border-radius: 50% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            padding: 0 !important;
+        }
+
+        /* 3. Keep Joined and ... buttons in a neat row at the bottom */
+        .community-header > div:last-child {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center !important;
+            gap: 8px !important;
+            margin-left: auto !important;
+            margin-top: 10px !important;
+        }
+        
+        .community-header a,
+        .community-header form button,
+        .community-header > div:last-child button {
+            padding: 4px 10px !important;
+            font-size: 13px !important;
+        }
+    }
+    </style>
+</head>
+<body>
+    {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}<li>{{ message }}</li>{% endfor %}
+        </ul>
+    {% endif %}
+
+    <nav>
+        <a href="{% url 'home' %}" style="text-decoration: none; display: inline-flex; align-items: center;"><span class="logo-full">Reddit</span><span class="logo-mobile">r/</span></a>
+        
+        <button onclick="toggleLeftSidebar()" class="mobile-nav-btn" style="background: transparent; border: none; color: var(--text-main); font-size: 24px; cursor: pointer; padding: 0 10px; align-items: center; justify-content: center;">
+            ☰
+        </button>
+        
+        <div class="search-container" style="flex: 1; max-width: 600px; margin: 0 20px;">
+            <form method="GET" action="{% url 'search' %}" style="display: flex; align-items: center; background-color: var(--bg-modal); border: 1px solid var(--border-color); border-radius: 24px; padding: 8px 16px; transition: background 0.2s, border 0.2s;" onmouseover="this.style.backgroundColor='var(--bg-input)';" onmouseout="this.style.backgroundColor='var(--bg-modal)';">
+                <span style="color: var(--text-muted); font-size: 16px; margin-right: 8px;">🔍</span>
+                
+                {% if subreddit %}
+                    <div style="background-color: var(--bg-input); border-radius: 20px; padding: 4px 12px; display: flex; align-items: center; gap: 6px; margin-right: 10px;">
+                        <div style="width: 18px; height: 18px; background-color: #0045ac; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-size: 10px; font-weight: bold;">r/</div>
+                        <span class="hide-on-mobile" style="color: var(--text-main); font-size: 13px; font-weight: bold;">r/{{ subreddit.name }}</span>
+                        <a href="{% url 'home' %}" style="color: var(--text-muted); text-decoration: none; font-size: 12px; margin-left: 4px; cursor: pointer; transition: color 0.2s;" onmouseover="this.style.color='var(--text-main)'" onmouseout="this.style.color='var(--text-muted)'">✕</a>
+                    </div>
+                {% else %}
+                    <div style="width: 20px; height: 20px; background-color: #ff4500; border-radius: 50%; display: flex; justify-content: center; align-items: center; margin-right: 8px;">
+                        <span style="color: white; font-size: 12px;">👽</span>
+                    </div>
+                {% endif %}
+                
+                <input type="text" name="q" class="search-input" placeholder="Find anything" required style="background: transparent; border: none; outline: none; color: var(--text-main); width: 100%; font-size: 14px;">
+                <button type="submit" style="display: none;">Search</button> 
+            </form>
+        </div>
+
+        <div class="nav-buttons" style="display: flex; align-items: center; gap: 15px;">
+            {% if user.is_authenticated %}
+                
+                <a href="{% url 'create_post' %}" style="display: flex; align-items: center; gap: 5px; color: var(--text-main); text-decoration: none; padding: 6px 12px; border-radius: 20px; background-color: var(--bg-modal); font-size: 14px; font-weight: bold;">
+                    ➕ <span class="hide-on-mobile">Create</span>
+                </a>
+                
+                <div style="position: relative; display: flex; align-items: center;">
+                    <a href="{% url 'chat_index' %}" style="color: var(--text-main); text-decoration: none; font-size: 20px;">💬</a>
+                    {% if unread_messages_count > 0 %}
+                        <div style="position: absolute; top: -6px; right: -8px; background-color: #ff4500; color: white; border-radius: 50%; font-size: 10px; font-weight: bold; width: 16px; height: 16px; display: flex; justify-content: center; align-items: center;">
+                            {{ unread_messages_count }}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <a href="{% url 'notifications_page' %}" style="color: var(--text-main); text-decoration: none; font-size: 20px; position: relative;">
+                    🔔
+                    {% if has_unread %}
+                        <span style="position: absolute; top: 0; right: -2px; width: 8px; height: 8px; background-color: #ff4500; border-radius: 50%;"></span>
+                    {% endif %}
+                </a>
+
+                <div style="position: relative;" id="profile-menu-container">
+                    <button id="profile-dropdown-btn" style="background: transparent; border: none; color: var(--text-main); display: flex; align-items: center; cursor: pointer; gap: 8px;">
+                        {% if user.profile.avatar %}
+                            <img src="{{ user.profile.avatar.url }}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover;">
+                        {% else %}
+                            <div style="width: 32px; height: 32px; background: var(--btn-primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white;">👤</div>
+                        {% endif %}
+                        <div class="hide-on-mobile" style="display: flex; flex-direction: column; align-items: flex-start;">
+                            <span style="font-weight: bold; font-size: 14px;">{{ user.username }}</span>
+                        </div>
+                        <span class="hide-on-mobile" style="font-size: 10px; margin-left: 5px;">▼</span>
+                    </button>
+                    
+                    <div id="profile-dropdown" style="display: none; position: absolute; right: 0; top: 45px; background: var(--bg-modal); border: 1px solid var(--border-color); border-radius: 8px; width: 220px; text-align: left; overflow: hidden; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.5);">
+                        <a href="{% url 'profile' user.username %}" style="display: block; padding: 15px 16px; color: var(--text-main); text-decoration: none; border-bottom: 1px solid var(--border-color);">
+                            <span style="font-size: 14px; font-weight: bold;">View Profile</span><br>
+                            <span style="font-size: 12px; color: var(--text-muted);">u/{{ user.username }}</span>
+                        </a>
+                        <a href="#" id="open-display-modal" style="display: block; padding: 12px 16px; color: var(--text-main); text-decoration: none; font-size: 14px;">Display Mode</a>
+                        <form method="POST" action="{% url 'logout' %}" style="margin: 0;">
+                            {% csrf_token %}
+                            <button type="submit" style="width: 100%; text-align: left; padding: 12px 16px; background: transparent; border: none; color: var(--text-main); border-top: 1px solid var(--border-color); cursor: pointer; font-size: 14px;">Log Out</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <button id="nav-login-btn" class="nav-btn btn-login">Log In</button>
+                <button id="nav-signup-btn" class="nav-btn btn-signup">Sign Up</button>
+            {% endif %}
+        </div>
+    </nav>
+
+    {% block content %}
+    {% endblock %}
+
+    <div id="display-modal" class="modal-overlay">
+        <div class="modal-box display-modal-box">
+            <div class="display-header">
+                <h2>Display Mode</h2>
+                <button class="close-btn" style="position:static; padding:0;" onclick="closeDisplayModal()">✕</button>
+            </div>
+            <div class="display-option" onclick="setTheme('auto')"><span>👁️ Auto</span><span class="check-icon" id="check-auto">✓</span></div>
+            <div class="display-option" onclick="setTheme('light')"><span>☀️ Light</span><span class="check-icon" id="check-light">✓</span></div>
+            <div class="display-option" onclick="setTheme('dark')"><span>🌙 Dark</span><span class="check-icon" id="check-dark">✓</span></div>
+            <button class="btn-done" onclick="closeDisplayModal()">Done</button>
+        </div>
+    </div>
+
+    {% if not user.is_authenticated %}
+    <div id="signup-modal" class="modal-overlay">
+        <div class="modal-box">
+            <button class="close-btn" onclick="closeAuthModals()">✕</button>
+            <h2 class="modal-title">Sign Up</h2>
+            <form method="POST" action="{% url 'register' %}">
+                {% csrf_token %}
+                <div class="input-group"><input type="text" name="username" id="signup-username" class="modal-input" placeholder="Username *" required></div>
+                <div class="input-group"><input type="email" name="email" id="signup-email" class="modal-input" placeholder="Email *" required></div>
+                <div class="input-group"><input type="password" name="password" id="signup-password" class="modal-input" placeholder="Password *" required></div>
+                <div class="switch-link">Already a redditor? <a onclick="switchToLogin()">Log In</a></div>
+                <button type="submit" id="signup-submit" class="submit-btn" disabled>Continue</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="login-modal" class="modal-overlay">
+        <div class="modal-box">
+            <button class="close-btn" onclick="closeAuthModals()">✕</button>
+            <h2 class="modal-title">Log In</h2>
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
+                <div class="input-group"><input type="text" name="username" id="login-username" class="modal-input" placeholder="Username *" required></div>
+                <div class="input-group"><input type="password" name="password" id="login-password" class="modal-input" placeholder="Password *" required></div>
+                <div class="switch-link">New to Reddit? <a onclick="switchToSignup()">Sign Up</a></div>
+                <button type="submit" id="login-submit" class="submit-btn" disabled>Log In</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="{% static 'users/js/main.js' %}"></script>
+    
+    <div id="mobile-overlay" onclick="closeSidebars()"></div>
+    
+    <script>
+        function toggleLeftSidebar() {
+            document.querySelector('.left-sidebar').classList.toggle('open');
+            checkOverlay();
+        }
+
+        function toggleRightSidebar() {
+            document.querySelector('.right-sidebar').classList.toggle('open');
+            checkOverlay();
+        }
+
+        function closeSidebars() {
+            const leftSidebar = document.querySelector('.left-sidebar');
+            const rightSidebar = document.querySelector('.right-sidebar');
+            
+            if(leftSidebar) leftSidebar.classList.remove('open');
+            if(rightSidebar) rightSidebar.classList.remove('open');
+            checkOverlay();
+        }
+
+        function checkOverlay() {
+            const leftOpen = document.querySelector('.left-sidebar')?.classList.contains('open');
+            const rightOpen = document.querySelector('.right-sidebar')?.classList.contains('open');
+            document.getElementById('mobile-overlay').style.display = (leftOpen || rightOpen) ? 'block' : 'none';
+        }
+
+        function toggleDropdown(dropdownId) {
+            const dropdown = document.getElementById(dropdownId);
+            if (dropdown.style.display === 'block') {
+                dropdown.style.display = 'none';
+            } else {
+                document.querySelectorAll('div[id^="dropdown-"]').forEach(el => el.style.display = 'none');
+                dropdown.style.display = 'block';
+            }
+        }
+        window.addEventListener('click', function(event) {
+            if (!event.target.closest('button') || (!event.target.closest('button').innerText.includes('•••') && !event.target.closest('button').innerText.includes('Share'))) {
+                document.querySelectorAll('div[id^="dropdown-"], div[id^="share-drop-"]').forEach(el => {
+                    if(el.id !== 'profile-dropdown') {
+                        el.style.display = 'none';
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+</html>

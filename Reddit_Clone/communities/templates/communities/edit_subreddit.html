@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="center-content" style="justify-content: center; padding-top: 40px;">
+    <div style="width: 100%; max-width: 500px; background-color: var(--bg-modal); border: 1px solid var(--border-color); border-radius: 12px; padding: 30px;">
+        
+        <h1 style="color: var(--text-main); margin: 0 0 5px 0; font-size: 24px;">Community Settings</h1>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 25px;">Customize r/{{ subreddit.name }}</p>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div style="margin-bottom: 20px;">
+                <label style="color: var(--text-main); font-weight: bold; font-size: 14px; display: block; margin-bottom: 8px;">Description</label>
+                {{ form.description }}
+            </div>
+            
+            <div style="margin-bottom: 20px;">
+                <label style="color: var(--text-main); font-weight: bold; font-size: 14px; display: block; margin-bottom: 8px;">Community Icon (Avatar)</label>
+                <div style="background: var(--bg-main); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    {{ form.icon }}
+                </div>
+            </div>
+
+            <div style="margin-bottom: 30px;">
+                <label style="color: var(--text-main); font-weight: bold; font-size: 14px; display: block; margin-bottom: 8px;">Community Banner (Background)</label>
+                <div style="background: var(--bg-main); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    {{ form.banner }}
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 15px; justify-content: flex-end;">
+                <a href="{% url 'subreddit' subreddit.name %}" style="padding: 10px 20px; border-radius: 20px; font-weight: bold; color: var(--text-main); text-decoration: none; border: 1px solid var(--border-color);">Cancel</a>
+                <button type="submit" style="background-color: #0045ac; color: white; border: none; padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer;">Save Changes</button>
+            </div>
+        </form>
+
+    </div>
+</div>
+{% endblock %}
